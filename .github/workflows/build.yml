@@ -29,7 +29,7 @@ permissions:
 
 env:
   # The firmware file people download. Bump the number for a new release.
-  FW_NAME: CUdGEL-FM1-v1.fwsc
+  FW_NAME: CUdGEL-16-projektu-v1.3.9.fwsc
   # Largest image that fits the FM-1's app area (see docs/BUILDING.md, "Limits").
   FLASH_LIMIT: 453921
   JIELI_URL: https://jl-update.oss-cn-shenzhen.aliyuncs.com/2.5.3.exe
