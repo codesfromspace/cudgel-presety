@@ -5,6 +5,11 @@ set -eu
 cd "$(dirname "$0")/.."
 mkdir -p build
 SAN="-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=undefined"
+# The 16 factory projects, as shipped
+python3 tools/gen_projects.py >/dev/null && git diff --quiet -- engine/vs_projects.h || echo "note: engine/vs_projects.h changed"
+gcc $SAN -o build/factory_test host/factory_test.c engine/vs_engine.c -lm && ./build/factory_test
+# The older checks listen to the demo of v1.3.0: the engine must sound the same as it did
+SAN="$SAN -DVS_OLD_DEMO"
 gcc $SAN -o build/render_demo host/render_demo.c engine/vs_engine.c -lm
 gcc $SAN -o build/solo_hits host/solo_hits.c engine/vs_engine.c -lm
 gcc $SAN -o build/screens host/screens.c engine/vs_engine.c ui/vs_ui.c ui/vs_gfx.c -lm
@@ -34,7 +39,7 @@ gcc $SAN -o build/kit_test host/kit_test.c ui/vs_ui.c ui/vs_gfx.c -lm
 T=build/fm1-cudgel
 [ -d "$T" ] || tools/assemble_firmware.sh "$T"
 # a tree from an earlier run: bring in today's sources (as assemble_firmware.sh does)
-cp engine/vs_engine.c engine/vs_engine.h engine/vs_tables.h ui/vs_gfx.c ui/vs_gfx.h ui/vs_ui.h ui/vs_draw.h "$T/app/velvet/"
+cp engine/vs_engine.c engine/vs_engine.h engine/vs_tables.h engine/vs_projects.h ui/vs_gfx.c ui/vs_gfx.h ui/vs_ui.h ui/vs_draw.h "$T/app/velvet/"
 sed 's|#include "../engine/vs_engine.h"|#include "vs_engine.h"|' ui/vs_ui.c > "$T/app/velvet/vs_ui_unit.h"
 { cat firmware/screen.c; printf '\n/* Panel UI, compiled here for -Oz (see assemble_firmware.sh) */\n#include "velvet/vs_ui_unit.h"\n'; } > "$T/app/screen.c"
 gcc $SAN -DFM1_HOST_TEST -Wno-unused-function -I$T/sdk/include -I$T/app/synth -I$T/sdk/config \

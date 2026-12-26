@@ -761,6 +761,7 @@ static const uint8_t default_master[VS_NMPARAM] = {
     90, 0, 4, 1          /* tempo 90, swing, key E, phrygian */
 };
 
+#ifdef VS_OLD_DEMO   /* the demo of v1.3.0: only the host checks that listen to it build it */
 #define ON  VS_STEP_ON
 #define ACC (VS_STEP_ON | VS_STEP_ACCENT)
 #define R2  (VS_STEP_ON | (1u << 2))
@@ -857,6 +858,8 @@ VS_CTRL static void load_demo(void)
     }
 }
 
+#endif
+
 /* The sound in use becomes pattern q's, or the other way round */
 _Static_assert(offsetof(struct vs_kit, lfo) == offsetof(struct vs_state, mparam) + VS_NFX, "a kit starts as the state does");
 VS_CTRL static void kit_put(struct vs_state *s, unsigned q)
@@ -883,8 +886,10 @@ VS_CTRL static void kit_defaults(void)
         for (unsigned p = 0; p < VS_NPARAM; ++p) st.param[t][p] = default_kit[t][p];
     for (unsigned p = 0; p < VS_NMPARAM; ++p) st.mparam[p] = default_master[p];
     st.mute = 0; st.current = 0;
+#ifdef VS_OLD_DEMO
     static const char title[VS_NAME_LEN] = { 'I','R','O','N',' ','L','I','T','U','R','G','Y' };
     for (unsigned i = 0; i < VS_NAME_LEN; ++i) st.name[i] = title[i];
+#endif
     for (unsigned t = 0; t < VS_TRACKS; ++t)
         for (unsigned i = 0; i < 2; ++i) { st.lfo[t][i][0] = 0; st.lfo[t][i][1] = 3; st.lfo[t][i][2] = 64; st.lfo[t][i][3] = 0; }
     st.slot = 0xff;
@@ -894,10 +899,12 @@ VS_CTRL static void kit_defaults(void)
     for (unsigned q = 0; q < VS_PATTERNS; ++q)
         for (unsigned i = 0; i < VS_LOCKS; ++i) st.lock[q][i].step = 0xff;
     { uint8_t *z = st.punch[0]; for (unsigned i = 0; i < sizeof st.punch; ++i) z[i] = 0; }
+#ifdef VS_OLD_DEMO
     /* the demo song, off until switched on: LAST RITES in, through all eight, IRON LITURGY out */
     static const uint8_t demo_song[][2] = { { 7, 2 }, { 0, 4 }, { 1, 4 }, { 2, 2 }, { 4, 4 }, { 5, 4 }, { 6, 4 }, { 3, 2 }, { 0, 4 } };
     for (unsigned i = 0; i < sizeof demo_song / sizeof demo_song[0]; ++i) { st.song[i].pattern = demo_song[i][0]; st.song[i].bars = demo_song[i][1]; }
     st.song_len = sizeof demo_song / sizeof demo_song[0]; st.song_on = 0; st.song_stop = 0;
+#endif
     {   /* BASS: a saw an octave over a sine sub, through a squelchy low-pass */
         static const uint8_t patch[][2] = {
             { VS_NZTYPE, 64 }, { VS_SUB, 70 }, { VS_ACCENT, 70 }, { VS_INDEX, 0 },
@@ -909,7 +916,9 @@ VS_CTRL static void kit_defaults(void)
     }
     syn2_patch(st.param[VS_SYN2_T]);
 }
+#ifdef VS_OLD_DEMO
 VS_CTRL void vs_engine_load_defaults(void) { kit_defaults(); load_demo(); kit_all(&st); }
+#endif
 
 /* NEW PROJECT: a tame kit to start from (the demo's sounds with the dirt,
  * crush and sends taken out), nothing in any pattern, no song.
@@ -933,6 +942,95 @@ VS_CTRL void vs_engine_new_project(void)
     for (unsigned i = 0; i < VS_NAME_LEN; ++i) st.name[i] = title[i];
     kit_all(&st);
 }
+
+/* ---- The factory projects ----
+ * Sixteen, one for each project slot: a slot nothing is saved in loads its own.
+ * A project here is two bars of rhythm for each track, two lines of notes and
+ * its sound; each of its 16 patterns takes a part of that (`roles`), moves the
+ * sound a little its own way (`moves`), and has its own fills. */
+struct factory {
+    char name[VS_NAME_LEN];
+    uint8_t global[4], tame, sounds;                 /* tempo, swing, key, scale; the clean kit; how many settings */
+    uint16_t hits[12];                               /* KICK A B, SNAR HATC HATO TOM STMP, accents, BASS A B, 2OSC A B */
+    uint8_t note[2][8], lfo[3][5];                   /* BASS, 2OSC (and TOM); track << 1 | which, DEST RATE DEPTH SHAPE */
+};
+#include "vs_projects.h"
+enum { R_B = 1, R_FILL = 2, R_ROLL = 4, R_HALF = 8, R_POLY = 16, R_DIRT = 32, R_SPACE = 64, R_DRONE = 128 };
+static const uint8_t roles[VS_PATTERNS][3] = {       /* tracks (KICK is bit 0), what happens, cutoff (64 = as it is) */
+    { 0x0d, 0, 56 }, { 0x1f, 0, 64 }, { 0x5f, R_FILL, 64 }, { 0xff, R_FILL, 70 },               /* in, beat, tune, all */
+    { 0x8d, R_B, 60 }, { 0x5f, R_B, 66 }, { 0xff, R_B | R_FILL, 74 }, { 0x64, R_SPACE, 50 },    /* the B side; break */
+    { 0x4e, R_ROLL, 58 }, { 0xff, R_DIRT | R_FILL, 80 }, { 0xc7, R_HALF, 60 }, { 0xfd, R_POLY, 64 },   /* build, drop, half time, odd lengths */
+    { 0xa9, R_B | R_DIRT, 64 }, { 0x5b, R_SPACE | R_HALF, 54 }, { 0xc4, R_DRONE | R_SPACE, 48 }, { 0xff, R_B | R_POLY | R_DIRT, 84 }, /* machines, dub, drone, chaos */
+};
+static const uint8_t moves[][3] = {                  /* track, parameter, how far either way */
+    { 1, VS_TUNE, 12 }, { 1, VS_DECAY, 14 }, { 3, VS_DECAY, 12 }, { 3, VS_NZTONE, 10 }, { 4, VS_DECAY, 14 },
+    { 5, VS_TUNE, 14 }, { 5, VS_INDEX, 24 }, { 2, VS_RES, 14 }, { 2, VS_PDEC, 14 }, { 6, VS_BITS, 24 },
+    { 6, VS_PDEC, 14 }, { 6, VS_PAMT, 12 }, { 7, VS_TUNE, 24 }, { 7, VS_RATIO, 40 }, { 7, VS_DECAY, 18 },
+};
+static const uint8_t odd_len[VS_TRACKS] = { 32, 32, 14, 12, 20, 10, 24, 7 };
+VS_CTRL static void nudge(uint8_t *p, int d) { d += *p; *p = (uint8_t)(d < 0 ? 0 : d > 125 ? 125 : d); }
+VS_CTRL const char *vs_factory_name(unsigned slot) { return factory[slot].name; }
+VS_CTRL void vs_engine_factory(unsigned slot)
+{
+    const struct factory *f = &factory[slot];
+    const uint16_t *snd = factory_sound;
+    uint32_t rnd = 0x9e3779b9u * (slot + 1u);
+    for (unsigned i = 0; i < slot; ++i) snd += factory[i].sounds;
+    if (f->tame) vs_engine_new_project(); else kit_defaults();
+    copy(st.name, f->name, VS_NAME_LEN); copy(&st.mparam[VS_M_TEMPO], f->global, 4);
+    st.fx_on = 0xff;
+    st.song_len = VS_PATTERNS; st.song_on = st.song_stop = 0;
+    for (unsigned i = 0; i < f->sounds; ++i) (&st.param[0][0])[snd[i] >> 7] = snd[i] & 127u;
+    for (unsigned i = 0; i < 3; ++i) if (f->lfo[i][1]) copy(st.lfo[f->lfo[i][0] >> 1][f->lfo[i][0] & 1u], &f->lfo[i][1], 4);
+    kit_all(&st);
+    for (unsigned q = 0; q < VS_PATTERNS; ++q) {
+        const unsigned on = roles[q][0], how = roles[q][1], b = how & R_B;
+        const uint16_t *h = f->hits;
+        const uint16_t hit[VS_TRACKS] = { how & R_HALF ? h[0] & 0x04ffu & ~0x10u : h[b], how & R_HALF ? 0x100u : h[2], h[8 + b], h[3], h[4], h[5], h[10 + b], h[6] };
+        st.song[q].pattern = (uint8_t)q; st.song[q].bars = 4;
+        for (unsigned t = 0; t < VS_TRACKS; ++t) {
+            unsigned m = on >> t & 1u ? hit[t] : 0;
+            if (how & R_DRONE && m) m = 1;
+            st.pattern[q].length[t] = how & R_POLY ? odd_len[t] : 32;
+            for (unsigned s = 0; s < 32; ++s) {
+                rnd ^= rnd << 13; rnd ^= rnd >> 17; rnd ^= rnd << 5;
+                const unsigned i = s & 15u, late = s >= 28;
+                unsigned v = m >> i & 1u;
+                if (how & R_ROLL && t == 1) v = s < 16 ? !(s & 3u) : s < 24 ? !(s & 1u) : 1u;     /* the build's snare */
+                if (late && how & R_FILL && (t == 1 || t == 5) && rnd >> 30) v = 1;               /* a fill, never the same */
+                if (!v) continue;
+                if (h[7] >> i & 1u) v |= VS_STEP_ACCENT;
+                if (late && how & (R_FILL | R_ROLL) && (t == 1 || t == 3) && rnd >> 31) v |= 1u << 2;
+                if (t == 2 || t == 5 || t == 6) {
+                    unsigned n = f->note[t != 2][i >> 1] >> (i & 1u) * 4u & 15u;
+                    if (s > 15 && t == 6 && rnd >> 29 == 1 && n < 14) n += 2;                      /* the answer: a third up */
+                    v |= n << 4;
+                }
+                st.pattern[q].steps[t][s] = (uint8_t)v;
+            }
+        }
+        struct vs_kit *k = &st.kit[q];
+        if (q) for (unsigned i = 0; i < sizeof moves / sizeof moves[0]; ++i) {
+            rnd ^= rnd << 13; rnd ^= rnd >> 17; rnd ^= rnd << 5;
+            const int r = moves[i][2];
+            nudge(&k->param[moves[i][0]][moves[i][1]], (int)((rnd >> 16) % (2u * (unsigned)r + 1u)) - r);
+        }
+        nudge(&k->param[2][VS_TONE], roles[q][2] - 64); nudge(&k->param[6][VS_TONE], roles[q][2] - 64);
+        if (how & R_DIRT) { nudge(&k->fx[VS_M_DRIVE], 24); nudge(&k->fx[VS_M_OUT], -8); nudge(&k->param[7][VS_RATE], 40); nudge(&k->param[2][VS_DRIVE], 30); }
+        if (how & R_SPACE) {
+            nudge(&k->fx[VS_M_DLFDBK], 22); nudge(&k->fx[VS_M_RVSIZE], 12);
+            for (unsigned t = 1; t < VS_TRACKS; ++t) if (t != 2) { nudge(&k->param[t][VS_DLY], 45); nudge(&k->param[t][VS_VRB], 45); }
+        }
+        if (how & R_DRONE) for (unsigned t = 2; t < 7; t += 4) {
+            uint8_t *p = k->param[t];
+            p[VS_HOLD] = 44; p[VS_DECAY] = 122; p[VS_CLICK] = 118; p[VS_NZTONE] = 114; p[VS_GATE] = 127; p[VS_NOISE] = 90; p[VS_NZDEC] = 114;
+        }
+    }
+    kit_get(0);
+}
+#ifndef VS_OLD_DEMO
+VS_CTRL void vs_engine_load_defaults(void) { vs_engine_factory(0); }
+#endif
 
 /* ---- LFOs (panel task) ----
  * Each track has two. DEST is one of the track's sound entries (as its

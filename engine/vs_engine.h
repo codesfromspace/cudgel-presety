@@ -179,6 +179,8 @@ const char *vs_sound_page(unsigned track, unsigned page);
 const char *vs_param_label(unsigned track, unsigned p);
 void vs_synth_migrate(struct vs_state *s, unsigned version);
 void vs_engine_new_project(void);   /* a tame kit (no FX sends, no dirt), every pattern empty, no song */
+void vs_engine_factory(unsigned slot);          /* the factory project of a slot, 0..15 */
+const char *vs_factory_name(unsigned slot);     /* VS_NAME_LEN characters, no terminator */
 /* LFOs: the panel task calls vs_lfo_tick often; it moves each track's sound
  * around its settings without touching them, and swaps the sound when the
  * pattern changes. */

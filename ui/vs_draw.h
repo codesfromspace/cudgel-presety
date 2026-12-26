@@ -726,7 +726,7 @@ static void draw_files(uint32_t now)
         if (sel) vs_gfx_rect(0, y, VS_W, rh - 2, INK);
         char n[4]; sint(n, i + 1, 2);
         vs_gfx_text_bold(4, y + 6, n, c, 2);
-        vs_gfx_text_bold(40, y + 6, ui.slot_used[i] ? ui.slot_name[i] : "- - -", c, 2);
+        (ui.slot_used[i] ? vs_gfx_text_bold : vs_gfx_text)(40, y + 6, ui.slot_name[i], c, 2);   /* thin: the factory's */
         if (i == s->slot) vs_gfx_rect(VS_W - 14, y + 10, 6, 6, c);
         if (!sel) dotted(0, y + rh - 2, VS_W);
     }

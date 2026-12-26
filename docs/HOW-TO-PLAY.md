@@ -187,7 +187,7 @@ Corrupt messes up the selected track on purpose. Every white key is a different 
 
 SAVE opens **Files**, with 16 project slots.
 - **K1** picks a slot. **K3** moves along the project name and **K4** changes the letter.
-- White key **1** loads, **2** saves, **3** clears the slot and **4** starts a new, empty project with a clean kit: the same eight sounds without the heavy distortion, crush, ducking or effect sends, so you start dry and add the dirt yourself. Pressing SAVE again also saves.
+- White key **1** loads (a slot with nothing saved loads its factory project), **2** saves, **3** clears the slot and **4** starts a new, empty project with a clean kit: the same eight sounds without the heavy distortion, crush, ducking or effect sends, so you start dry and add the dirt yourself. Pressing SAVE again also saves.
 - When an action needs confirming, the screen asks you to press it again.
 
 **Nothing saves by itself.** Changes you haven't saved are gone when you power off. After a save or a load, the FM-1 starts up with that project next time.

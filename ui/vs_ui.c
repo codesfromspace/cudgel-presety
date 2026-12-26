@@ -262,6 +262,10 @@ static void files_refresh(void)
     for (unsigned i = 0; i < VS_SLOTS; ++i) {
         ui.slot_used[i] = 0; ui.slot_name[i][0] = 0;
         if (ui.hooks.slot_info) ui.slot_used[i] = (uint8_t)(ui.hooks.slot_info(i, ui.slot_name[i]) == 1);
+        if (!ui.slot_used[i]) {                            /* nothing saved: the factory project */
+            for (unsigned k = 0; k < VS_NAME_LEN; ++k) ui.slot_name[i][k] = vs_factory_name(i)[k];
+            ui.slot_name[i][VS_NAME_LEN] = 0;
+        }
     }
     ui.slots_known = 1;
 }
@@ -299,8 +303,11 @@ static void file_action(int act, uint32_t now)
     char b[32];
     possess(0, now);
     if (act == 0) {
-        if (!ui.slot_used[slot]) { vs_ui_notice("EMPTY SLOT", now, 1000); return; }
-        int r = ui.hooks.slot_load ? ui.hooks.slot_load((unsigned)slot) : -1;
+        int r = 0;
+        if (!ui.slot_used[slot]) {
+            vs_transport(0); vs_engine_factory((unsigned)slot); vs_engine_apply_all();
+            if (ui.hooks.save) ui.hooks.save();
+        } else r = ui.hooks.slot_load ? ui.hooks.slot_load((unsigned)slot) : -1;
         if (r == 0) { scopy(b, "LOADED ", sizeof b); scat(b, ui.slot_name[slot], sizeof b); ui.loaded_at = now; }
         else scopy(b, "LOAD FAILED", sizeof b);
         vs_ui_notice(b, now, 1400);

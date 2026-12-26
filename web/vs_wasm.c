@@ -90,6 +90,13 @@ EXPORT int vsw_state_load(void)
     vs_engine_apply_all();
     return 0;
 }
+/* The page's own project and pattern buttons */
+EXPORT void vsw_factory(unsigned slot) { if (slot >= VS_SLOTS) return; vs_transport(0); vs_engine_factory(slot); vs_engine_apply_all(); vs_transport(1); }
+EXPORT const char *vsw_factory_name(unsigned slot) { return vs_factory_name(slot % VS_SLOTS); }
+EXPORT int vsw_tempo(void) { return vs_state()->mparam[VS_M_TEMPO]; }
+EXPORT void vsw_pattern(unsigned q) { vs_pattern_select(q); }
+EXPORT int vsw_current(void) { return vs_state()->current; }
+EXPORT int vsw_pending(void) { return (int)vs_pattern_pending(); }
 /* Read-back for tests: flags of one step in the current pattern. */
 EXPORT int vsw_step(int track, int step)
 {

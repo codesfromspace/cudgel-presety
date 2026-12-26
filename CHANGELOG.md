@@ -7,6 +7,11 @@ that heading to the version (`## v1.0.1`) and start a new empty one above it
 
 ## Unreleased
 
+## v1.3.9 (unofficial: 16 factory projects)
+
+- Every project slot has a factory project of 16 patterns, 256 in all. In FILES, a slot with nothing saved shows its factory project in thin letters, and key 1 loads it. Saving to the slot keeps your version there instead; clearing the slot brings the factory one back.
+- They replace the demo project IRON LITURGY.
+
 ## v1.3.0
 
 - **TEETH**, a new sound for STMP that plays its own rhythm: one hit sets off about three seconds of metallic chattering in random bursts and gaps, never twice the same. Turn NZ.TYPE on STMP's NOISE page all the way up. It brings its own sound, and turning back down brings yours back.

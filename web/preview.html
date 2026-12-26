@@ -1,4 +1,7 @@
-<title>CUdGEL</title>
+<!DOCTYPE html>
+<html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CUdGEL: 16 projektů, 256 patternů</title>
+<meta name="claude:search" content="Playable browser preview of a modified CUdGEL firmware for the M-VAVE FM-1 synth. Pick one of 16 factory projects and one of its 16 patterns, and play, twist and save them on a virtual FM-1 with a red and black screen. Industrial drum machine, groovebox, preset browser, in Czech and English.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Big+Shoulders+Text:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
@@ -63,17 +66,27 @@ kbd{font:600 12px Inter,sans-serif;border:1px solid var(--edge);border-bottom-wi
 @media(max-width:760px){.top{grid-template-columns:minmax(0,1fr)}.btns{grid-template-columns:repeat(4,minmax(0,1fr))}.map{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.key.b span{display:none}}
 @media(max-width:420px){.btn{font-size:12px;min-height:48px}.btn small{font-size:10px}}
-</style>
+.pick{display:grid;gap:8px;margin-top:20px}
+.pick h2{margin:8px 0 0}
+.pj,.pt{display:grid;gap:6px;grid-template-columns:repeat(8,minmax(0,1fr))}
+.pick button{min-height:48px;padding:6px 5px;border:1px solid var(--edge);border-radius:7px;background:var(--house2);color:var(--ink);font:700 15px/1.1 "Big Shoulders Text",sans-serif;cursor:pointer}
+.pick button small{display:block;font:400 13px Inter,sans-serif;color:var(--dim)}
+.pick button.on{background:var(--red);border-color:var(--red);color:#140205}.pick button.on small{color:#140205}
+.pick button.next{outline:2px solid var(--red);outline-offset:-2px}
+.pick button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+@media(max-width:760px){.pj,.pt{grid-template-columns:repeat(4,minmax(0,1fr))}.pick button{padding:6px 2px;font-size:13px}}
+</style></head><body>
 
 <section class="band"><div class="wrap">
   <h1>CUdGEL <span>by VoXTECH</span></h1>
-  <p class="lede">The FM-1 drum machine and synth firmware, running in your browser from the same C code that goes on the hardware. Eight tracks, up to 64 steps each, distortion, chorus, delay and reverb. Black on red, one thing per screen.</p>
+  <p class="lede">Neoficiální úprava CUdGELu 1.3.0 pro FM-1: v každém z 16 slotů je hotový projekt s 16 patterny. Hraje tu stejný kód, který poběží na přístroji.</p>
+  <div class="pick"><h2>Projekt</h2><div class="pj" id="pj"></div><h2>Pattern</h2><div class="pt" id="pt"></div></div>
 
   <div class="device">
     <div class="top">
       <div class="screen">
         <canvas id="lcd" width="240" height="240" aria-label="FM-1 screen"></canvas>
-        <button class="power" id="power"><i>&#9211;</i>Power on<small>starts sound and the demo pattern</small></button>
+        <button class="power" id="power"><i>&#9211;</i>Zapnout<small>pustí zvuk a pattern</small></button>
       </div>
       <div class="ctl">
         <div class="encs" id="encs"></div>
@@ -134,12 +147,12 @@ const BLABEL=["KICK","SNAR","BASS","HATC","HATO","TOM","2OSC","STMP","SWARM","RE
 let ex=null,keys=0,btns=0,latch=0,tapK=0,tapB=0,enc=[0,0,0,0,0,0,0],encAngle=[0,0,0,0,0,0,0];
 const t0=performance.now(),now=()=>Math.floor(performance.now()-t0);
 const bytes=Uint8Array.from(atob(B64),c=>c.charCodeAt(0));
-WebAssembly.instantiate(bytes,{}).then(r=>{ex=r.instance.exports;window.__vs=ex;ex.vsw_init();restore();frame();});
+WebAssembly.instantiate(bytes,{}).then(r=>{ex=r.instance.exports;window.__vs=ex;ex.vsw_init();restore();picks();frame();});
 
-function restoreSlots(){try{const s=localStorage.getItem("velvet-static-slots");if(!s)return;const d=Uint8Array.from(atob(s),c=>c.charCodeAt(0));if(d.length!==ex.vsw_slots_size())return;new Uint8Array(ex.memory.buffer,ex.vsw_slots_ptr(),d.length).set(d);}catch(e){}}
-function persistSlots(){try{const d=new Uint8Array(ex.memory.buffer,ex.vsw_slots_ptr(),ex.vsw_slots_size());let s="";for(let i=0;i<d.length;i+=8192)s+=String.fromCharCode.apply(null,d.subarray(i,i+8192));localStorage.setItem("velvet-static-slots",btoa(s));}catch(e){}}
-function restore(){restoreSlots();try{const s=localStorage.getItem("velvet-static-state");if(!s)return;const d=Uint8Array.from(atob(s),c=>c.charCodeAt(0));if(d.length!==ex.vsw_state_size())return;new Uint8Array(ex.memory.buffer,ex.vsw_state_ptr(),d.length).set(d);ex.vsw_state_load();}catch(e){}}
-function persist(){try{const d=new Uint8Array(ex.memory.buffer,ex.vsw_state_ptr(),ex.vsw_state_size());let s="";for(let i=0;i<d.length;i++)s+=String.fromCharCode(d[i]);localStorage.setItem("velvet-static-state",btoa(s));}catch(e){}}
+function restoreSlots(){try{const s=localStorage.getItem("cudgel16-slots");if(!s)return;const d=Uint8Array.from(atob(s),c=>c.charCodeAt(0));if(d.length!==ex.vsw_slots_size())return;new Uint8Array(ex.memory.buffer,ex.vsw_slots_ptr(),d.length).set(d);}catch(e){}}
+function persistSlots(){try{const d=new Uint8Array(ex.memory.buffer,ex.vsw_slots_ptr(),ex.vsw_slots_size());let s="";for(let i=0;i<d.length;i+=8192)s+=String.fromCharCode.apply(null,d.subarray(i,i+8192));localStorage.setItem("cudgel16-slots",btoa(s));}catch(e){}}
+function restore(){restoreSlots();try{const s=localStorage.getItem("cudgel16-state");if(!s)return;const d=Uint8Array.from(atob(s),c=>c.charCodeAt(0));if(d.length!==ex.vsw_state_size())return;new Uint8Array(ex.memory.buffer,ex.vsw_state_ptr(),d.length).set(d);ex.vsw_state_load();}catch(e){}}
+function persist(){try{const d=new Uint8Array(ex.memory.buffer,ex.vsw_state_ptr(),ex.vsw_state_size());let s="";for(let i=0;i<d.length;i++)s+=String.fromCharCode(d[i]);localStorage.setItem("cudgel16-state",btoa(s));}catch(e){}}
 
 /* buttons */
 const btnEls=[];const bwrap=document.getElementById("btns");
@@ -195,11 +208,22 @@ power.addEventListener("click",()=>{if(!ex)return;try{try{ac=new AudioContext({s
  const sp=ac.createScriptProcessor(1024,0,2);
  sp.onaudioprocess=ev=>{const L=ev.outputBuffer.getChannelData(0),R=ev.outputBuffer.getChannelData(1);
   for(let o=0;o<1024;o+=128){const p=ex.vsw_render();const a=new Int32Array(ex.memory.buffer,p,256);for(let i=0;i<128;i++){L[o+i]=a[2*i]/8388608;R[o+i]=a[2*i+1]/8388608;}}};
- sp.connect(ac.destination);ac.resume();power.hidden=true;tapB|=1<<12;window.focus();}catch(e){power.querySelector("small").textContent="Audio could not start in this browser";}});
+ sp.connect(ac.destination);ac.resume();try{navigator.audioSession.type="playback"}catch(e){}power.hidden=true;tapB|=1<<12;window.focus();}catch(e){power.querySelector("small").textContent="Audio could not start in this browser";}});
+
+/* projects and patterns */
+const ROLE=["intro","beat","melodie","všechno","strana B","B + melodie","B naplno","break","gradace","drop","půltempo","liché délky","stroje","dub","drone","chaos"];
+let proj=0,pjs=[],pts=[],patWas="";
+const start=()=>{if(!power.hidden){power.click();tapB&=~(1<<12);}};
+function picks(){const mem=new Uint8Array(ex.memory.buffer);
+ for(let i=0;i<16;i++){const b=document.createElement("button"),p=ex.vsw_factory_name(i);
+  b.textContent=(i+1)+" "+String.fromCharCode(...mem.slice(p,p+12)).trim();b.onclick=()=>{start();ex.vsw_factory(i);proj=i;show();};document.getElementById("pj").append(b);pjs.push(b);}
+ ROLE.forEach((r,i)=>{const b=document.createElement("button"),t=document.createElement("small");b.textContent=i+1;t.textContent=r;b.append(t);b.onclick=()=>{start();ex.vsw_pattern(i);};document.getElementById("pt").append(b);pts.push(b);});show();}
+function show(){pjs.forEach((b,i)=>b.classList.toggle("on",i===proj));}
+function patShow(){const c=ex.vsw_current(),n=ex.vsw_pending(),k=c+"/"+n;if(k===patWas)return;patWas=k;pts.forEach((b,i)=>{b.classList.toggle("on",i===c);b.classList.toggle("next",i===n);});}
 
 /* frame loop */
 const ctx=document.getElementById("lcd").getContext("2d");const img=ctx.createImageData(240,240);const vol=document.getElementById("vol");let ledTick=0;
-function frame(){const e=enc.slice();enc=[0,0,0,0,0,0,0];
+function frame(){patShow();const e=enc.slice();enc=[0,0,0,0,0,0,0];
  const kk=keys|tapK,bb=btns|latch|tapB;tapK=0;tapB=0;
  ex.vsw_update(kk>>>0,bb>>>0,e[0],e[1],e[2],e[3],e[4],e[5],e[6],+vol.value,now());
  if(ex.vsw_saved_dirty())persist();
@@ -211,3 +235,5 @@ function frame(){const e=enc.slice();enc=[0,0,0,0,0,0,0];
  requestAnimationFrame(frame);}
 }
 </script>
+
+</body></html>
